@@ -70,7 +70,7 @@ def compute_stats(days):
     today = days[-1][0]
     counts = {d: c for d, c in days}
     total = sum(counts.values())
-    active = sum(1 for c in counts.values() if c)
+    active = sum(1 for d, c in counts.items() if c and (today - d).days < 365)
 
     # current streak: allow today to be empty (the day isn't over yet)
     cur, d = 0, today if counts.get(today) else today - dt.timedelta(days=1)
@@ -102,7 +102,7 @@ def compute_stats(days):
     months.reverse()
 
     return dict(
-        total=total, active=active, span=len(days),
+        total=total, active=active, span=365,
         cur=cur, cur_range=(cur_start, cur_end) if cur else None,
         best=best, best_range=best_range,
         best_day=best_day, avg=(total / active) if active else 0,
@@ -177,42 +177,67 @@ def contributions_svg(days, st) -> str:
 
 
 # ---- ascii portrait --------------------------------------------------------
-RAMP = " .'`^,:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+RAMP = " .,:;i1tfLCG08@"
 
 
-def ascii_portrait(cols=56) -> list[str]:
-    from PIL import Image, ImageOps
-
-    img = None
+def load_avatar():
+    from PIL import Image
     for name in ("portrait.png", "portrait.jpg", "portrait.jpeg"):
         p = ASSETS / name
         if p.exists():
-            img = Image.open(p)
-            break
-    if img is None:
-        try:
-            with urllib.request.urlopen(f"https://github.com/{USER}.png?size=240", timeout=20) as r:
-                img = Image.open(io.BytesIO(r.read()))
-        except Exception:
-            local = ASSETS / "avatar.png"
-            if not local.exists():
-                return ["(add assets/portrait.png)"]
-            img = Image.open(local)
+            return Image.open(p)
+    try:
+        with urllib.request.urlopen(f"https://github.com/{USER}.png?size=460", timeout=20) as r:
+            return Image.open(io.BytesIO(r.read()))
+    except Exception:
+        local = ASSETS / "avatar.png"
+        return Image.open(local) if local.exists() else None
 
-    img = ImageOps.exif_transpose(img).convert("RGBA")
-    bg = Image.new("RGBA", img.size, (255, 255, 255, 255))
-    img = Image.alpha_composite(bg, img).convert("L")
-    img = ImageOps.autocontrast(ImageOps.fit(img, (240, 240)))
-    rows = round(cols * 0.6)  # monospace glyph is 0.6 wide; line height = font size
-    img = img.resize((cols, rows))
+
+def cut_out(img):
+    try:
+        from rembg import new_session, remove
+        return remove(img.convert("RGB"), session=new_session("u2net_human_seg"))
+    except Exception:
+        return img
+
+
+def ascii_portrait(cols=104) -> list[str]:
+    from PIL import Image, ImageFilter, ImageOps
+
+    img = load_avatar()
+    if img is None:
+        return ["(add assets/portrait.png)"]
+    img = ImageOps.exif_transpose(img)
+    if img.mode != "RGBA" or img.getextrema()[3][0] == 255:
+        img = cut_out(img.resize((800, 800)))
+    img = img.convert("RGBA")
+    alpha = img.getchannel("A")
+    box = alpha.point(lambda a: 255 if a > 128 else 0).getbbox()
+    if box:
+        x0, y0, x1, y1 = box
+        side = int((y1 - y0) * 0.72)
+        cx = (x0 + x1) // 2
+        top_y = max(0, y0 - side // 20)
+        crop = (cx - side // 2, top_y, cx + side // 2, top_y + side)
+        img, alpha = img.crop(crop), alpha.crop(crop)
+    img, alpha = img.resize((520, 520), Image.LANCZOS), alpha.resize((520, 520), Image.LANCZOS)
+    gray = ImageOps.autocontrast(img.convert("L"), cutoff=1)
+    gray = gray.filter(ImageFilter.UnsharpMask(radius=4, percent=220, threshold=2))
+    ink = ImageOps.invert(gray)
+    ink = ImageOps.autocontrast(ink, cutoff=3)
+    edges = ImageOps.autocontrast(gray.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(3)))
+    ink = Image.blend(ink, edges, 0.35)
+    rim = alpha.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(5))
+    ink = Image.composite(ink, Image.new("L", ink.size, 0), alpha)
+    img = Image.composite(Image.new("L", ink.size, 200), ink, rim)
+    rows = round(cols * 0.6)
+    img = img.resize((cols, rows), Image.LANCZOS)
     px = img.load()
+    top = len(RAMP) - 1
     lines = []
     for y in range(rows):
-        line = ""
-        for x in range(cols):
-            v = px[x, y] / 255  # 0 dark .. 1 light; dark ink drawn on a dark bg
-            line += RAMP[int((1 - v) * (len(RAMP) - 1))]
-        lines.append(line.rstrip())
+        lines.append("".join(RAMP[min(top, int((px[x, y] / 255) ** 1.1 * (top + 1)))] for x in range(cols)).rstrip())
     return lines
 
 
@@ -231,7 +256,7 @@ def whoami_svg(st, art) -> str:
     rx, rw = 456, W - 476
 
     # left pane: portrait
-    fs = 9.6
+    fs = 5.3
     lh = fs
     art_h = len(art) * lh
     ay = top + 40 + max(0, (pane_h - 44 - art_h) / 2)
