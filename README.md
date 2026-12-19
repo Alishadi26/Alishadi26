@@ -40,7 +40,7 @@ alishadi26@github ~ $ ./links.sh
 
 <p>
   <a href="https://alishadi26.github.io/Web-playground/"><img src="https://img.shields.io/badge/Portfolio-0d1117?style=for-the-badge&logo=googlechrome&logoColor=3fb950" alt="Portfolio"/></a>
-  <a href="https://www.linkedin.com/in/ali-shadi-3513a53a0"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"/></a>
+  <a href="https://www.linkedin.com/in/alishadi26"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"/></a>
   <a href="mailto:alishadi2606@gmail.com"><img src="https://img.shields.io/badge/Email-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email"/></a>
   <a href="https://github.com/Alishadi26?tab=repositories"><img src="https://img.shields.io/badge/All_Repos-161b22?style=for-the-badge&logo=github&logoColor=white" alt="Repos"/></a>
 </p>
