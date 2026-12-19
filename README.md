@@ -12,7 +12,7 @@ alishadi26@github ~ $ cat about.txt
 ```yaml
 name       : Ali Shadi
 role       : Computer Science student @ AASTMT · Cairo, Egypt
-graduating : 2028
+graduating : 2029
 focus      : cybersecurity · AI / ML · software engineering
 languages  : C · C++ · Python · Java · HTML/CSS
 currently  : training for ECPC (C++) · building with the Gemini API · GDG On Campus Robotics
